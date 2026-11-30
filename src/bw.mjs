@@ -1,4 +1,6 @@
 import { execa } from 'execa';
+import { writeFileSync } from 'node:fs';
+import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { redactor } from './credentials.mjs';
 import logger from './log.mjs';
@@ -7,14 +9,25 @@ import logger from './log.mjs';
 const BW_SCRIPT = fileURLToPath(new URL('../node_modules/@bitwarden/cli/build/bw.js', import.meta.url));
 const encode = (obj) => Buffer.from(JSON.stringify(obj)).toString('base64');
 const ALREADY_LOGGED_IN_REGEX = /You are already logged in as/;
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+// Where bw keeps the identifier the server knows this "device" by. It makes up a random one if there is none.
+const DEVICE_ID_KEY = 'global_applicationId_appId';
+
+export function assertDeviceId(deviceId, option) {
+  if (deviceId !== undefined && !UUID_REGEX.test(deviceId)) throw new Error(`${option} must be a UUID.`);
+}
 
 /**
  * Thin wrapper around the `bw` CLI. Secrets only travel via the child's env or stdin,
  * never argv. Errors are redacted, and stdout (the vault!) is never logged.
  */
-export function createBw({ credentials, appDataDir, bin = process.execPath, binArgs = bin === process.execPath ? [BW_SCRIPT] : [] }) {
+export function createBw({ credentials, appDataDir, deviceId, bin = process.execPath, binArgs = bin === process.execPath ? [BW_SCRIPT] : [] }) {
   let session;
   let redact = redactor(credentials);
+  // Seeded before the first call: every run starts from an empty state, so without this each login is a new device.
+  if (deviceId && appDataDir) {
+    writeFileSync(path.join(appDataDir, 'data.json'), JSON.stringify({ [DEVICE_ID_KEY]: deviceId }), { mode: 0o600 });
+  }
 
   async function run(args, { input, env } = {}) {
     logger.debug(`bw ${args.slice(0, 2).join(' ')}`);

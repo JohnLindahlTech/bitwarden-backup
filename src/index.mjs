@@ -27,12 +27,14 @@ try {
         required: true,
         describe: 'Path to a JSON file with clientId, clientSecret, masterPassword and passphrase. Prefer BWBU_CREDENTIALS_FILE environment variable.',
       },
+      deviceId: { type: 'string', describe: 'A UUID to log in with as the same device every time, for the account of --credentialsFile. Without it every run is a new device (and a new device email).' },
     })
     .command(
       ['backup', '$0'],
       'Backup a bitwarden vault, with organization and file attachments, into a single encrypted 7z file and/or straight into another vault (--targetCredentialsFile).',
       {
         targetCredentialsFile: { describe: 'Credentials file of the account to mirror the backup into, right away (same format as for restore, serverUrl for a self-hosted server). With --no-archive nothing is written to disk but the temporary directory.' },
+        targetDeviceId: { type: 'string', describe: 'Like --deviceId, for the account of --targetCredentialsFile. Use a different UUID.' },
         backupDir: { alias: 'b', describe: 'Target directory for the encrypted backup.', default: '/tmp/bwbu/target' },
         tempDir: { alias: 'd', describe: 'Temporary directory for storing the data while working', default: '/tmp/bwbu/ws' },
         ensureFresh: bool('Indicate if temp folder should be cleaned out before starting. Used only for debugging.'),

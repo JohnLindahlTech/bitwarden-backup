@@ -6,8 +6,10 @@ const args = process.argv.slice(2);
 const flag = (name) => args[args.indexOf(name) + 1];
 const orgId = args.includes('--organizationid') ? flag('--organizationid') : undefined;
 const stdin = () => fs.readFileSync(0, 'utf8');
+const stateFile = `${process.env.BITWARDENCLI_APPDATA_DIR}/data.json`;
+const deviceId = fs.existsSync(stateFile) ? JSON.parse(fs.readFileSync(stateFile, 'utf8')).global_applicationId_appId : undefined;
 
-fs.appendFileSync(process.env.FAKE_BW_LOG, JSON.stringify({ args, session: process.env.BW_SESSION, clientId: process.env.BW_CLIENTID }) + '\n');
+fs.appendFileSync(process.env.FAKE_BW_LOG, JSON.stringify({ args, session: process.env.BW_SESSION, clientId: process.env.BW_CLIENTID, deviceId }) + '\n');
 
 const fail = (msg, code = 1) => { process.stderr.write(`${msg}\n`); process.exit(code); };
 const out = (data) => process.stdout.write(typeof data === 'string' ? data : JSON.stringify(data));
