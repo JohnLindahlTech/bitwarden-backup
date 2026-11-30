@@ -105,3 +105,36 @@ test('the separate path still works: restore from the .7z archive with --sourceF
   assert.deepEqual(items.find((i) => i.name === 'Personal item').attachments.map((a) => a.fileName), ['p.txt']);
   await w.sb.cleanup();
 });
+
+const SOURCE_DEVICE = '11111111-1111-4111-8111-111111111111';
+const TARGET_DEVICE = '22222222-2222-4222-8222-222222222222';
+const devicesByClient = async (sb) => {
+  const seen = {};
+  for (const c of await sb.bwCalls()) (seen[c.clientId] ??= new Set()).add(c.deviceId);
+  return Object.fromEntries(Object.entries(seen).map(([k, v]) => [k, [...v]]));
+};
+
+test('each account logs in with its own fixed device id, run after run', async () => {
+  const w = await world();
+  const argv = w.argv({ archive: false, deviceId: SOURCE_DEVICE, targetDeviceId: TARGET_DEVICE });
+  await backup(argv, w.sb.deps);
+  await backup(argv, w.sb.deps);
+  assert.deepEqual(await devicesByClient(w.sb), { [CREDENTIALS.clientId]: [SOURCE_DEVICE], 'user.target': [TARGET_DEVICE] });
+  await w.sb.cleanup();
+});
+
+test('the target never borrows the device id of the source', async () => {
+  const w = await world();
+  await backup(w.argv({ archive: false, deviceId: SOURCE_DEVICE }), w.sb.deps);
+  assert.deepEqual(await devicesByClient(w.sb), { [CREDENTIALS.clientId]: [SOURCE_DEVICE], 'user.target': [undefined] });
+  await w.sb.cleanup();
+});
+
+test('a device id that is not a UUID is refused before any login', async () => {
+  for (const bad of [{ deviceId: 'my-server' }, { deviceId: '' }, { targetDeviceId: 'nope' }]) {
+    const w = await world();
+    await assert.rejects(backup(w.argv(bad), w.sb.deps), /must be a UUID/);
+    assert.deepEqual(await w.sb.bwCalls(), []);
+    await w.sb.cleanup();
+  }
+});

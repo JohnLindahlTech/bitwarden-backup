@@ -2,7 +2,7 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import filenamify from 'filenamify';
-import { createBw } from './bw.mjs';
+import { assertDeviceId, createBw } from './bw.mjs';
 import { exportBlocker } from './orgmap.mjs';
 import { ATTACHMENTS, COLLECTIONS_FILE, EXPORT_FILE, FOLDERS_FILE, LIST_FILE, SKIPPED_FILE, ORGANIZATION, PERSONAL, RAW_FILE, TARGET_FILE_PREFIX, ARCHIVE_FILE_EXTENSION } from './constants.mjs';
 import { loadCredentials } from './credentials.mjs';
@@ -86,6 +86,8 @@ export async function backup(argv, { bwBin, bwBinArgs, sevenZipBin } = {}) {
   if (!argv.archive && !argv.targetCredentialsFile) {
     throw new Error('Nothing to do: the backup would go nowhere. Keep the archive, or give --targetCredentialsFile to mirror it into another vault.');
   }
+  assertDeviceId(argv.deviceId, '--deviceId');
+  assertDeviceId(argv.targetDeviceId, '--targetDeviceId'); // checked now, not after the whole export
   const needsBw = argv.includePersonal || argv.includeOrg;
   const credentials = await loadCredentials(argv.credentialsFile, [
     ...(needsBw ? ['clientId', 'clientSecret', 'masterPassword'] : []),
@@ -95,7 +97,7 @@ export async function backup(argv, { bwBin, bwBinArgs, sevenZipBin } = {}) {
   const stamp = new Date().toISOString().replaceAll(/[.:]/g, '-');
   const targetFile = path.join(argv.backupDir, `${TARGET_FILE_PREFIX}-${stamp}${ARCHIVE_FILE_EXTENSION}`);
   const bwHome = await fs.mkdtemp(path.join(os.tmpdir(), 'bwbu-bw-')); // isolated bw login state
-  const bw = createBw({ credentials, appDataDir: bwHome, bin: bwBin, binArgs: bwBinArgs });
+  const bw = createBw({ credentials, appDataDir: bwHome, deviceId: argv.deviceId, bin: bwBin, binArgs: bwBinArgs });
   let archived = false;
   let loggedIn = false;
   let skippedOrgs = [];
@@ -148,7 +150,7 @@ export async function backup(argv, { bwBin, bwBinArgs, sevenZipBin } = {}) {
       try {
         logger.info('Will now mirror the backup into the target vault');
         await restore({
-          credentialsFile: argv.targetCredentialsFile, sourceDir: argv.tempDir, apply: true,
+          credentialsFile: argv.targetCredentialsFile, deviceId: argv.targetDeviceId, sourceDir: argv.tempDir, apply: true,
           includePersonal: argv.includePersonal, includeOrg: argv.includeOrg,
           org: argv.org, removed: argv.removed, force: argv.force,
         }, { bwBin, bwBinArgs });

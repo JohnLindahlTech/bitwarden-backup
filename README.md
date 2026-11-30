@@ -95,6 +95,8 @@ Every option is a flag and an environment variable (`BWBU_` + upper snake case).
 | `--credentialsFile` (`-c`) | `BWBU_CREDENTIALS_FILE` | required (`/run/secrets/bwbu.json`)               | Path to the [credentials file](#credentials-file).                                                                                |
 | `--backupDir` (`-b`)       | `BWBU_BACKUP_DIR`      | `/tmp/bwbu/target` (`/backup`)                    | Where the encrypted `.7z` is written.                                                                                             |
 | `--tempDir` (`-d`)         | `BWBU_TEMP_DIR`        | `/tmp/bwbu/ws` (`/tmp/bwbu`)                      | Working directory. **Holds the plaintext vault** while running, keep it in RAM (tmpfs) or on encrypted storage.                    |
+| `--deviceId`               | `BWBU_DEVICE_ID`       | none                                              | A UUID, so every run logs in as the same [device](#device-id). Belongs to the account of `--credentialsFile`.                     |
+| `--targetDeviceId`         | `BWBU_TARGET_DEVICE_ID` | none                                             | The same for the account of `--targetCredentialsFile`.                                                                            |
 | `--includePersonal`        | `BWBU_INCLUDE_PERSONAL` | `true`                                            | Back up the personal vault.                                                                                                       |
 | `--includeOrg` (`-o`)      | `BWBU_INCLUDE_ORG`     | `true`                                            | Back up all organization vaults you belong to.                                                                                    |
 | `--includeFiles` (`-f`)    | `BWBU_INCLUDE_FILES`   | `true`                                            | Download attachments.                                                                                                             |
@@ -108,6 +110,16 @@ Every option is a flag and an environment variable (`BWBU_` + upper snake case).
 | –                          | `LOG_LEVEL`            | `INFO`                                            | `ERROR`, `WARN`, `INFO` or `DEBUG`. Never logs secrets or vault content.                                                          |
 
 The exit code is `0` on success and `1` on any failure (including a single attachment that could not be downloaded), so cron can alert on it.
+
+### Device id
+
+Each run starts from an empty `bw` state, so the server sees a new device every time: it emails you about a new login and the device list grows. Give each account a fixed UUID (make one with `uuidgen`) to log in as the same device:
+
+```bash
+BWBU_DEVICE_ID=<uuid> BWBU_TARGET_DEVICE_ID=<another uuid> bwbu backup ...
+```
+
+Expect one last email on the first run with a new id. The id is not a password and cannot log in on its own, but someone who has your credentials **and** the id would not trigger the email, so do not publish it. Nothing else of the `bw` state is kept between runs.
 
 ### Direct mode
 

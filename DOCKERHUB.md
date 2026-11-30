@@ -98,6 +98,10 @@ docker run --rm \
 - Already have a backup file and want to copy it into a vault later? That is the `restore` command, see the [full documentation](https://github.com/JohnLindahlTech/bitwarden-backup#restore-mirror).
 - Organizations must already exist in the second vault. If an organization cannot be matched safely (for example two with the same name), it is skipped with a clear warning and the exact setting to add.
 
+## Stop the nightly "new device" email
+
+Every run looks like a new device to Bitwarden. Make one UUID with `uuidgen` and pass the same one each time with `-e BWBU_DEVICE_ID=<uuid>` (and `-e BWBU_TARGET_DEVICE_ID=<another uuid>` for the second vault). Expect one last email on the first run. Keep the id to yourself.
+
 ## Updating from an earlier version (0.x)
 
 **Your old `docker run` command will not work unchanged.** Version 1.0 no longer takes passwords from environment variables (`BWBU_PASSPHRASE`, `BWBU_BW_MASTERPASSWORD`, `BWBU_BW_CLIENTID`, `BWBU_BW_CLIENTSECRET`): they go into the credentials file from step 1. The container also no longer runs as the `node` user, so add `--user "$(id -u):$(id -g)"`. Backups are now a single `bw-backup-<time>.7z`, and your old `.tar.gz.7z` files still open.

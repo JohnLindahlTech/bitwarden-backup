@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import filenamify from 'filenamify';
 import { extractArchive } from './archive.mjs';
-import { createBw } from './bw.mjs';
+import { assertDeviceId, createBw } from './bw.mjs';
 import { ATTACHMENTS, COLLECTIONS_FILE, EXPORT_FILE, FOLDERS_FILE, LIST_FILE, ORGANIZATION, PERSONAL, RAW_FILE, SKIPPED_FILE } from './constants.mjs';
 import { loadCredentials } from './credentials.mjs';
 import logger from './log.mjs';
@@ -135,6 +135,7 @@ export async function restore(argv, deps = {}) {
     throw new Error('Give exactly one of --sourceDir (an unpacked backup) or --sourceFile (a .7z backup).');
   }
   if (argv.removed && !['trash', 'keep'].includes(argv.removed)) throw new Error('--removed must be "trash" or "keep".');
+  assertDeviceId(argv.deviceId, '--deviceId');
   const explicitOrgs = parseOrgFlags(argv.org);
   const credentials = await loadCredentials(argv.credentialsFile, [
     'clientId', 'clientSecret', 'masterPassword', ...(argv.sourceFile ? ['passphrase'] : []),
@@ -144,7 +145,7 @@ export async function restore(argv, deps = {}) {
   const temp = [];
   const mkTemp = async (prefix) => { const d = await fs.mkdtemp(path.join(os.tmpdir(), prefix)); temp.push(d); return d; };
   const bwHome = await mkTemp('bwbu-bw-');
-  const bw = createBw({ credentials, appDataDir: bwHome, bin: deps.bwBin, binArgs: deps.bwBinArgs });
+  const bw = createBw({ credentials, appDataDir: bwHome, deviceId: argv.deviceId, bin: deps.bwBin, binArgs: deps.bwBinArgs });
   const problems = [];
   const ctx = { bw, argv, problems, mkTemp };
   const totals = newStats();
